@@ -235,7 +235,9 @@ async function operateBrowser(action,extra={}){
 async function inspectReview(item){
   const r=await load(item.output.review);
   state.evidence=r.evidence;state.reviewTask=item;
-  modal('<h2>综述初稿</h2>'+links([["Markdown",item.output.markdown],["诚信核验",item.output.audit]])+'<p>已读 '+r.cards.length+' 篇 · 全文缺口 '+item.output.missing+'</p>'+
+  modal('<h2>综述初稿</h2>'+links([["研究报告",item.output.markdown],["诚信核验",item.output.audit],
+    ["实验方案",item.output.protocol],["预实验记录",item.output.pilot_csv],["复现脚本",item.output.pilot_code]])+
+    '<p>已读 '+r.cards.length+' 篇 · 全文缺口 '+item.output.missing+'</p>'+
     r.claims.map(c=>'<div class="claim">'+h(c.text)+' '+c.ids.map(k=>button(k,"evidence",k,"evidence")).join("")+'<br><small>'+h(c.verification)+(c.model_audit?" · "+h(c.model_audit.verdict):"")+'</small></div>').join(""));
 }
 async function inspectCard(path){
