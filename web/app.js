@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const labels={review:"文献综述",analysis:"统计分析",paper:"数据到论文",revision:"图表修订",compile:"稿件编译"};
 const status={queued:"排队",running:"执行中",done:"完成",completed:"完成",failed:"失败",blocked:"上游失败"};
-const state={project:localStorage.getItem("research-project"),tab:"tasks",runs:[],detail:null,marks:[]};
+const state={project:localStorage.getItem("research-project"),tab:"tasks",runs:[],detail:null,marks:[],runPinned:false};
 const h=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const button=(txt,name,id="",cls="outlined")=>'<button type="button" class="'+cls+'" data-action="'+name+'" data-key="'+h(id)+'">'+h(txt)+'</button>';
 const badge=x=>'<span class="badge '+x+'">'+(status[x]||x)+'</span>';
@@ -72,7 +72,8 @@ async function sync(force=false){
     const work=await api("/state");
     const project=work.projects.some(p=>p.id===state.project)?state.project:work.projects[0]?.id;
     const context=project?await api("/projects/"+project):null;
-    const id=context?.runs.some(r=>r.id===state.run)?state.run:context?.runs[0]?.id;
+    const id=state.runPinned&&context?.runs.some(r=>r.id===state.run)
+      ? state.run : context?.runs[0]?.id;
     const detail=id?await api("/runs/"+id):null;
     if(generation!==state.generation)return;
     Object.assign(state,{work,project,context,run:id,detail});
@@ -139,7 +140,12 @@ function jobForm(){
 }
 function updateTasks(){
   if(!$("task-main"))return;
-  $("runs").innerHTML=state.context.runs.map(r=>'<div class="row">'+button(labels[r.kind],"run",r.id)+'<small>'+time(r.created)+'</small>'+badge(r.status)+'</div>').join("")||"<p>暂无运行</p>";
+  $("runs").innerHTML=state.context.runs.map(r=>{
+    const detail=r.kind==="review"?" · 目标 "+r.spec.target+" 篇":"";
+    const current=r.id===state.run?" current-run":"";
+    return '<div class="row'+current+'">'+button(labels[r.kind]+detail,"run",r.id)+
+      '<small>'+time(r.created)+'</small>'+badge(r.status)+'</div>';
+  }).join("")||"<p>暂无运行</p>";
   const details=state.detail;
   if(!details){$("task-main").innerHTML=panel("任务总览",'<p>先上传资料，再选择要运行的工作流。</p>'+button("上传资料","tab","library"));return;}
   const nodes=Object.fromEntries(details.tasks.map(t=>[t.id,t]));
@@ -247,7 +253,7 @@ async function inspectCard(path){
       '<p>'+h(n.note)+'</p><blockquote>'+h(n.quote)+'</blockquote></div>').join(""));
 }
 async function selectTab(name){state.tab=name;chrome();await render();}
-async function jump(id){state.run=id;state.tab="tasks";await sync(true);}
+async function jump(id){state.run=id;state.runPinned=true;state.tab="tasks";await sync(true);}
 async function guard(fn){try{await fn();}catch(e){tell(e.message);if($("modal").open){const p=document.createElement("p");p.textContent=e.message;$("modal-body").append(p);}}}
 document.addEventListener("click",e=>guard(async()=>{
   const el=e.target.closest("button");const action=el?.dataset.action,key=el?.dataset.key;

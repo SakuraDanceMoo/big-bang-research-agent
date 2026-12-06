@@ -280,6 +280,8 @@ input::file-selector-button {
 textarea { resize: vertical; }
 .list { display: grid; gap: 8px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; overflow-wrap: anywhere; }
+.row.current-run { border-top-color: #777; }
+.row.current-run > button { border-color: #777; color: #fff; }
 .row b { font-weight: 650; }
 .badge { border-radius: 6px; background: #292929; color: #c4c4c4; padding: 3px 7px; font-size: 11px; line-height: 1.5; white-space: nowrap; }
 .badge.failed, .badge.blocked { background: #383838; color: #fafafa; box-shadow: inset 0 0 0 1px #6b6b6b; }
