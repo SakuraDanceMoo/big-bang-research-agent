@@ -13,14 +13,14 @@ from store import ROOT, file_path, json_file, one, relative
 
 POSITIONS = {"best","center","upper right","upper left","lower left","lower right","center left","center right"}
 
-def style_update(old, note, marks, enabled, position):
+def style_update(old, note, marks, enabled, position, model=None):
     style = dict(old)
     if not note:
         return style
     requested = {}
     if enabled:
         result, _ = ask("figure",position,"Convert the requested plot edit to a JSON style object. Allowed keys: title, ylabel, legend, color (#RRGGBB), marker (number 4 to 180). Do not change or exclude data. Choose only requested settings.",
-                         {"current":old,"request":note,"normalized_annotations":marks})
+                         {"current":old,"request":note,"normalized_annotations":marks},preferred=model)
         requested = result or {}
     if not requested:
         for words,value in ((("右上","top-right","upper right"),"upper right"),(("左上","top-left","upper left"),"upper left"),
@@ -116,7 +116,7 @@ def analysis(project, spec, out, task):
     source = one("SELECT * FROM sources WHERE project=? AND id=? AND kind='data'", (project,spec.get("dataset")))
     if source is None:
         raise ValueError("请先选择此课题的 SAV、ZSAV 或 CSV 文件")
-    style = style_update(spec.get("style",{}),spec.get("note",""),spec.get("marks",[]),spec.get("use_models",False),0)
+    style = style_update(spec.get("style",{}),spec.get("note",""),spec.get("marks",[]),spec.get("use_models",False),0,spec.get("model"))
     suffix = Path(source["name"]).suffix.lower()
     local_name = "dataset"+suffix
     shutil.copyfile(file_path(source["path"]),out/local_name)

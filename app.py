@@ -70,6 +70,7 @@ class Job(BaseModel):
     target: int = Field(default=20,ge=1,le=100)
     online: bool = False
     use_models: bool = False
+    model: str | None = Field(default=None,max_length=100)
     dataset: str | None = None
     variable: str | None = Field(default=None,max_length=200)
     group: str | None = Field(default=None,max_length=200)
@@ -108,9 +109,14 @@ def hydrate(items, *columns):
 
 @app.get("/api/state")
 def workspace():
+    available_models = models()
+    configured_default = os.environ.get("RESEARCH_DEFAULT_MODEL")
+    default_model = next((m["model"] for m in available_models if m["model"] == configured_default),
+                        available_models[0]["model"] if available_models else "")
     return {"projects":rows("SELECT * FROM projects ORDER BY created DESC"),
             "notices":rows("SELECT notices.*,runs.project,runs.kind FROM notices JOIN runs ON runs.id=notices.run ORDER BY notices.created DESC LIMIT 12"),
             "models":[{"name":m["name"],"model":m["model"]} for m in models()],
+            "default_model":default_model,
             "ssh":bool(os.environ.get("RESEARCH_SSH_ALIAS")),
             "gpu":bool(os.environ.get("RESEARCH_SSH_ALIAS") and os.environ.get("RESEARCH_GPU_RUNNER"))}
 
@@ -169,8 +175,11 @@ def submit(project:str, body:Job):
     repo = required("projects",project)
     spec = body.model_dump()
     spec["question"]=(spec["question"] or repo["question"] or repo["title"]).strip()
-    if body.use_models and not models():
+    available_models = models()
+    if body.use_models and not available_models:
         raise HTTPException(422,"服务端尚未配置模型")
+    if body.use_models and body.model not in {m["model"] for m in available_models}:
+        raise HTTPException(422,"请选择一个已配置的模型")
     if body.remote and not os.environ.get("RESEARCH_SSH_ALIAS"):
         raise HTTPException(422,"服务端尚未配置 SSH")
     if body.gpu and (body.kind=="review" or not (os.environ.get("RESEARCH_SSH_ALIAS") and os.environ.get("RESEARCH_GPU_RUNNER"))):

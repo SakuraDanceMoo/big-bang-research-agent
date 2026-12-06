@@ -11,15 +11,30 @@ from store import ROOT
 
 def models():
     raw = os.environ.get("RESEARCH_MODELS", "[]")
-    return [m for m in json.loads(raw) if os.environ.get(m["key_env"])]
+    configured = json.loads(raw)
+    if not isinstance(configured,list):
+        raise ValueError("RESEARCH_MODELS must be a JSON list")
+    available = []
+    for item in configured:
+        if not isinstance(item,dict):
+            raise ValueError("Each RESEARCH_MODELS item must be an object")
+        required = ("name","model","base_url","key_env")
+        if any(not isinstance(item.get(key),str) or not item[key].strip() for key in required):
+            raise ValueError("Each model requires name, model, base_url and key_env")
+        if os.environ.get(item["key_env"]):
+            available.append(item)
+    return available
 
 def ask(role, position, system, data, preferred=None):
     configs = [m for m in models() if role in m.get("roles", [role])]
     if preferred:
-        configs = [m for m in configs if m["name"] == preferred]
+        configs = [m for m in configs if preferred in {m["name"],m["model"]}]
     if not configs:
         return None, "本地提取"
-    selected = configs[position % len(configs)]
+    selected = next((m for m in configs if m["model"] == preferred),None) if preferred else None
+    if preferred and selected is None:
+        raise ValueError("所选模型未配置或不支持当前任务")
+    selected = selected or configs[position % len(configs)]
     response = httpx.post(selected["base_url"].rstrip("/") + "/chat/completions",
         headers={"Authorization": "Bearer " + os.environ[selected["key_env"]]},
         json={"model": selected["model"], "messages":[{"role":"system","content":system},

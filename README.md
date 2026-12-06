@@ -13,7 +13,9 @@ Windows 使用工作区的 `D:\AgentProject2026\.venv`。已安装项目所需�
 
 云服务器把项目复制到 Linux 主机，将 `.env.example` 另存为 `.env` 并设置 `RESEARCH_PASSWORD`，再运行 `docker compose up -d --build`。Compose 将服务绑定到云主机的回环地址。通过保留 Host 的 HTTPS 反向代理或私有网络访问，用户名为 `research`。手机打开同一地址即可同步进度。挂载卷 `research-data` 存放书目、原始数据、版本和 SQLite 数据库，按同一时间点备份整个卷。工作台为单课题组信任域部署，使用浏览器自动化时由部署网络限制私有网段和云实例元数据的出站访问。
 
-配置两个或以上 OpenAI 兼容模型记录到 `RESEARCH_MODELS`，为每个模型指定独立的密钥环境变量。可用角色包括 `plan`、`read`、`review`、`audit`、`figure`。逐篇精读在多个 worker 槽位并行，模型按角色与序号选取，核验可配置不同的模型。启用模型意味着相应文献片段或图表指令会发给所选服务商。未配置模型时，综述留下带页码的逐篇摘录和机械核验结果。
+`start-local.ps1` 使用项目根目录下被 Git 忽略的 `.env`。模型 API 地址与 GPT_API_KEY 的读取方式参考工作区 `app/multi_agent/model/gpt6.py`。默认列出 6.2 Sol、6.2 Astra、6.1 Sol 和 6.1 Terra，运行模型可以在侧栏切换，并在任务表单中查看或单独更改。选择的模型会记录在运行参数中，用于选题范围建议、逐篇精读、证据综合、引文审查和图表修订。部署到云端时，在云主机上单独配置密钥，不要上传 `.env`。
+
+只有已配置的模型调用会执行科研分析。套件 Skill 由 Codex 的 Skill runtime 执行，不会自动注入这个独立 Python 服务。Big Bang 保留自己的工作流实现，不能将 Skill 记录的完成状态等同于模型调用或多模态模型实验。
 
 `RESEARCH_WEBHOOK` 为管理员设置的完成通知地址。工作台内的通知始终随任务保存。webhook 发送任务 ID 和完成状态。SSH 需要管理员预配置的主机别名、SSH key、已核对的 known_hosts 和主机端依赖。使用容器时把相关 SSH 配置及密钥按部署方案挂到 worker 用户的 `/home/researcher/.ssh`。固定统计脚本可在远端运行。可选的 `RESEARCH_GPU_RUNNER` 指向实验室批准的绝对路径入口，在作业目录读取 `input.json` 和数据文件，成功时写入 `result.zip`。该脚本可调用具体 GPU 程序或提交 Slurm 并等待完成。工作台保存日志与输入指纹，执行进程重启后按任务 ID 续查。
 

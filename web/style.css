@@ -62,6 +62,8 @@ a { color: var(--accent); text-underline-offset: 3px; }
   line-height: 1.05;
 }
 .identity small { display: block; color: var(--muted); margin-top: 5px; font-size: 11px; }
+.model-picker { display: grid; gap: 5px; margin: 0 8px 24px; color: var(--muted); font-size: 11px; }
+.model-picker select { padding: 7px 8px; color: #ededed; }
 .brand-mark {
   position: relative;
   flex: 0 0 38px;
@@ -327,6 +329,8 @@ iframe { height: 590px; width: 100%; border: 1px solid var(--line); background: 
   .brand-mark { flex-basis: 33px; height: 33px; }
   .identity b { font-size: 21px; }
   .identity small { margin-top: 3px; }
+  .model-picker { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; }
+  .model-picker select { width: auto; min-width: 0; flex: 1; }
   .tabs { display: flex; overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: thin; }
   .tabs button { white-space: nowrap; padding: 7px 8px; gap: 6px; font-size: 12px; }
   .tabs .icon { transform: scale(.84); }

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const labels={review:"文献综述",analysis:"统计分析",paper:"数据到论文",revision:"图表修订",compile:"稿件编译"};
 const status={queued:"排队",running:"执行中",done:"完成",completed:"完成",failed:"失败",blocked:"上游失败"};
-const state={project:localStorage.getItem("research-project"),tab:"tasks",runs:[],detail:null,marks:[],runPinned:false};
+const state={project:localStorage.getItem("research-project"),tab:"tasks",runs:[],detail:null,marks:[],runPinned:false,preferredModel:localStorage.getItem("research-model")||""};
 const h=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const button=(txt,name,id="",cls="outlined")=>'<button type="button" class="'+cls+'" data-action="'+name+'" data-key="'+h(id)+'">'+h(txt)+'</button>';
 const badge=x=>'<span class="badge '+x+'">'+(status[x]||x)+'</span>';
@@ -97,6 +97,17 @@ function chrome(){
   $("service").textContent=state.work.models.length?state.work.models.length+" 个模型可用":"工作台已连接";
   $("notice-count").textContent=state.work.notices.length||"";
   $("projects").innerHTML=state.work.projects.map(p=>button(p.title,"project",p.id,p.id===state.project?"active":"")).join("");
+  const picker=$("model-choice");
+  const hasModels=state.work.models.length>0;
+  picker.disabled=!hasModels;
+  picker.innerHTML=hasModels
+    ? state.work.models.map(m=>'<option value="'+h(m.model)+'">'+h(m.name)+'</option>').join("")
+    : '<option value="">未配置模型</option>';
+  const selected=state.work.models.some(m=>m.model===state.preferredModel)
+    ? state.preferredModel : state.work.default_model||state.work.models[0]?.model||"";
+  picker.value=selected;
+  state.preferredModel=selected;
+  if(selected)localStorage.setItem("research-model",selected);
   document.querySelectorAll("[data-tab]").forEach(el=>{
     const active=el.dataset.tab===state.tab;
     el.classList.toggle("active",active);
@@ -117,6 +128,7 @@ async function render(){
   if(state.tab==="tasks"){
     view.innerHTML='<div class="two"><div id="task-main"></div><div>'+panel("启动任务",jobForm())+panel("运行历史",'<div id="runs"></div>')+'</div></div>';
     if(state.workflow)$("run-form").elements.kind.value=state.workflow;
+    $("run-form").elements.model.value=state.preferredModel;
     updateTasks();
   }
   if(state.tab==="library")view.innerHTML=library();
@@ -134,6 +146,9 @@ function jobForm(){
     '<div class="compact">'+field("目标全文数","target","type=number min=1 max=100 value=20")+
     select("原始数据","dataset",[["","选择数据"],...datasets.map(x=>[x.id,x.name])])+field("结果字段","variable",'placeholder="可自动检测"')+field("分组字段","group",'placeholder="可留空"')+
     select("统计方法","method",[["descriptive","描述统计"],["welch","Welch t 检验"]])+select("版式","template",[["article","单栏"],["two-column","双栏"]])+'</div>'+
+    select("运行模型","model",state.work.models.length
+      ? state.work.models.map(m=>[m.model,m.name])
+      : [["","未配置模型"]])+
     check("网上检索与核验","online","checked")+check("使用已配置的模型","use_models",state.work.models.length?"checked":"disabled")+
     (state.work.ssh?check("在课题组 SSH 主机运行统计","remote"):"")+
     (state.work.gpu?check("在课题组运行预注册的 GPU 作业","gpu"):"")+'<button class="form-action">开始运行</button></form>';
@@ -297,6 +312,14 @@ document.addEventListener("click",e=>guard(async()=>{
   if(action==="follow"){state.follow=true;state.frame=null;const fr=await api("/projects/"+state.project+"/browser/frame");if(fr)showFrame(fr);else tell("等待智能体访问文献页面");}
 }));
 document.addEventListener("input",e=>{if(e.target.id==="filter")document.querySelectorAll("[data-source]").forEach(x=>{x.style.display=x.dataset.source.includes(e.target.value.toLowerCase())?"":"none";});});
+document.addEventListener("change",e=>{
+  if(e.target.id==="model-choice"){
+    state.preferredModel=e.target.value;
+    if(state.preferredModel)localStorage.setItem("research-model",state.preferredModel);
+    const runModel=document.querySelector('#run-form select[name="model"]');
+    if(runModel)runModel.value=state.preferredModel;
+  }
+});
 document.addEventListener("submit",e=>{
   if(e.target.method==="dialog")return;
   e.preventDefault();
@@ -312,6 +335,7 @@ document.addEventListener("submit",e=>{
     }else if(form.id==="upload-form"){await api("/projects/"+state.project+"/sources",new FormData(form));await sync(true);tell("已导入原始文件");}
     else if(form.id==="run-form"){
       for(const k of ["online","use_models","remote","gpu"])values[k]=Boolean(values[k]);
+      values.model=values.model||null;
       for(const k of ["dataset","variable","group"])values[k]=values[k]||null;
       values.target=Number(values.target);const run=await api("/projects/"+state.project+"/runs",values);state.workflow=null;await jump(run.id);
     }else if(form.id==="revision-form"){
