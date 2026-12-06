@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d0d">
+  <title>Big Bang · 科研工作台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <aside class="rail">
+    <div class="identity">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div><b>Big Bang</b><small>科研工作台</small></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="工作台视图">
+      <button type="button" data-tab="tasks" class="active"><span class="icon icon-grid" aria-hidden="true"></span>任务总览</button>
+      <button type="button" data-tab="library"><span class="icon icon-book" aria-hidden="true"></span>文献与数据</button>
+      <button type="button" data-tab="figures"><span class="icon icon-chart" aria-hidden="true"></span>图表审阅</button>
+      <button type="button" data-tab="manuscript"><span class="icon icon-page" aria-hidden="true"></span>LaTeX 稿件</button>
+      <button type="button" data-tab="browser"><span class="icon icon-browser" aria-hidden="true"></span>云端浏览器</button>
+    </nav>
+    <div class="project-area">
+      <div class="project-heading">
+        <span>我的课题</span>
+        <button type="button" id="new-project" class="icon-button" aria-label="新建课题" title="新建课题">+</button>
+      </div>
+      <nav id="projects" aria-label="我的课题"></nav>
+    </div>
+    <div class="rail-bottom"><span class="dot" aria-hidden="true"></span><span id="service">工作台连接中</span></div>
+  </aside>
+  <main>
+    <header>
+      <div>
+        <p class="breadcrumb" id="workspace-location">工作台</p>
+        <h1 id="title" hidden></h1>
+        <p id="question" hidden></p>
+      </div>
+      <button type="button" id="inbox" class="outlined">任务通知 <span id="notice-count"></span></button>
+    </header>
+    <p id="status" role="status"></p>
+    <section id="view" aria-label="工作区"></section>
+  </main>
+  <dialog id="modal" aria-label="工作台详情">
+    <form method="dialog"><button class="exit" aria-label="关闭">×</button></form>
+    <div id="modal-body"></div>
+  </dialog>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

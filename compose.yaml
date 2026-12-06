@@ -1,0 +1,18 @@
+x-research: &research
+  build: .
+  env_file: .env
+  volumes:
+    - research-data:/data
+  restart: unless-stopped
+  init: true
+  shm_size: 512mb
+services:
+  web:
+    <<: *research
+    ports:
+      - "127.0.0.1:${RESEARCH_PORT:-8765}:8000"
+  worker:
+    <<: *research
+    command: ["python","worker.py","--workers","4"]
+volumes:
+  research-data:
